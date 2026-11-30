@@ -1,9 +1,11 @@
 import { useCallback, useMemo, useReducer, useState } from 'react'
+import { createReview } from './api/reviews'
 import { BottomSheet, type SheetSnap } from './components/BottomSheet'
 import { MapLegend } from './components/MapLegend'
 import { MapView } from './components/MapView'
 import { PanelContent } from './components/PanelContent'
 import { PlacePanel } from './components/PlacePanel'
+import { ReviewForm } from './components/ReviewForm'
 import { PlaceList } from './components/PlaceList'
 import { Sidebar } from './components/Sidebar'
 import { StatusBanner } from './components/StatusBanner'
@@ -13,6 +15,8 @@ import { useMediaQuery } from './hooks/useMediaQuery'
 import { usePlaces } from './hooks/usePlaces'
 import { useReviews } from './hooks/useReviews'
 import { INITIAL_PANEL, panelReducer, panelTitle } from './lib/panel'
+import { applyNewRating } from './lib/ratings'
+import type { ReviewValue } from './lib/reviewValidation'
 import { sortPlaces } from './lib/sort'
 
 // Tailwind's `md` breakpoint.
@@ -23,7 +27,7 @@ function App() {
   const isDesktop = useMediaQuery(DESKTOP_QUERY)
   const [panel, dispatch] = useReducer(panelReducer, INITIAL_PANEL)
   const [sheetSnap, setSheetSnap] = useState<SheetSnap>('collapsed')
-  const { places, loading, error, reload } = usePlaces()
+  const { places, loading, error, reload, upsertPlace } = usePlaces()
   const [errorDismissed, setErrorDismissed] = useState(false)
   const selectedId = panel.kind === 'place' ? panel.placeId : null
   const selectedPlace = selectedId ? places.find((p) => p.id === selectedId) : undefined
@@ -44,6 +48,18 @@ function App() {
   const showList = useCallback(() => dispatch({ type: 'showList' }), [])
   useEscapeKey(showList)
   const openPlace = useCallback((placeId: string) => dispatch({ type: 'openPlace', placeId }), [])
+  // Save a review, then update the list and the place's average right away (PRD R2).
+  // Errors propagate so the form can keep its input and show them (PRD R3).
+  const { addReview } = reviews
+  const submitReview = useCallback(
+    async (value: ReviewValue) => {
+      if (!selectedPlace) return
+      const review = await createReview({ placeId: selectedPlace.id, ...value })
+      addReview(review)
+      upsertPlace({ ...selectedPlace, ...applyNewRating(selectedPlace, review.rating) })
+    },
+    [selectedPlace, addReview, upsertPlace],
+  )
   const retry = useCallback(() => {
     setErrorDismissed(false)
     reload()
@@ -62,7 +78,10 @@ function App() {
         error={reviews.error}
         onRetry={reviews.retry}
         onClose={showList}
-      />
+      >
+        {/* Keyed by place so a half-written review doesn't carry over to another place. */}
+        <ReviewForm key={selectedPlace.id} onSubmit={submitReview} />
+      </PlacePanel>
     )
   } else if (panel.kind === 'add') {
     content = <PanelContent state={panel} onBack={showList} />
