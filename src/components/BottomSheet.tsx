@@ -23,23 +23,11 @@ type CommonProps = {
   children: ReactNode
 }
 
-type SnapProps = CommonProps & {
+export type BottomSheetProps = CommonProps & {
   snap: SheetSnap
   onSnapChange: (snap: SheetSnap) => void
-  expanded?: never
-  onExpandedChange?: never
 }
 
-// Deprecated two-state API: expanded=true is the full snap point. Kept so
-// existing callers work until they switch to `snap`.
-type ExpandedProps = CommonProps & {
-  expanded: boolean
-  onExpandedChange: (expanded: boolean) => void
-  snap?: never
-  onSnapChange?: never
-}
-
-export type BottomSheetProps = SnapProps | ExpandedProps
 
 type Drag = {
   startY: number
@@ -75,12 +63,8 @@ function nearestSnap(points: Record<SheetSnap, number>, offset: number): SheetSn
 // to the nearest point.
 export function BottomSheet(props: BottomSheetProps) {
   const { label, summary, children } = props
-  const snap: SheetSnap =
-    props.snap !== undefined ? props.snap : props.expanded ? 'full' : 'collapsed'
-  function setSnap(next: SheetSnap) {
-    if (props.snap !== undefined) props.onSnapChange(next)
-    else props.onExpandedChange(next !== 'collapsed')
-  }
+  const { snap } = props
+  const setSnap = props.onSnapChange
   const expanded = snap !== 'collapsed'
   const contentId = useId()
   const sheetRef = useRef<HTMLElement>(null)
