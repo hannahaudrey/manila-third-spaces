@@ -24,3 +24,6 @@ dist-ssr/
 
 # TypeScript build info
 *.tsbuildinfo
+
+# Claude Code agent worktrees
+.claude/worktrees/
