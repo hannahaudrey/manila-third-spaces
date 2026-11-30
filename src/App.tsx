@@ -1,11 +1,14 @@
 import { useCallback, useReducer, useState } from 'react'
 import { BottomSheet } from './components/BottomSheet'
-import { MapPlaceholder } from './components/MapPlaceholder'
+import { MapLegend } from './components/MapLegend'
+import { MapView } from './components/MapView'
 import { PanelContent } from './components/PanelContent'
 import { Sidebar } from './components/Sidebar'
+import { StatusBanner } from './components/StatusBanner'
 import { TopBar } from './components/TopBar'
 import { useEscapeKey } from './hooks/useEscapeKey'
 import { useMediaQuery } from './hooks/useMediaQuery'
+import { usePlaces } from './hooks/usePlaces'
 import { INITIAL_PANEL, panelReducer, panelTitle } from './lib/panel'
 
 // Tailwind's `md` breakpoint.
@@ -16,6 +19,9 @@ function App() {
   const isDesktop = useMediaQuery(DESKTOP_QUERY)
   const [panel, dispatch] = useReducer(panelReducer, INITIAL_PANEL)
   const [sheetExpanded, setSheetExpanded] = useState(false)
+  const { places, loading, error, reload } = usePlaces()
+  const [errorDismissed, setErrorDismissed] = useState(false)
+  const selectedId = panel.kind === 'place' ? panel.placeId : null
 
   // Opening a place or the add form expands the phone sheet so it is visible.
   const [prevPanel, setPrevPanel] = useState(panel)
@@ -26,6 +32,11 @@ function App() {
 
   const showList = useCallback(() => dispatch({ type: 'showList' }), [])
   useEscapeKey(showList)
+  const openPlace = useCallback((placeId: string) => dispatch({ type: 'openPlace', placeId }), [])
+  const retry = useCallback(() => {
+    setErrorDismissed(false)
+    reload()
+  }, [reload])
 
   // Rendered in exactly one container. The state lives here, so it survives
   // switching between the sidebar and the bottom sheet on resize.
@@ -36,8 +47,24 @@ function App() {
       <TopBar />
       <div className="relative flex min-h-0 flex-1 overflow-hidden">
         {isDesktop && <Sidebar label={PANEL_LABEL}>{content}</Sidebar>}
-        <main className="relative min-w-0 flex-1">
-          <MapPlaceholder />
+        {/* isolate: keeps Leaflet's internal z-indexes from covering the bottom sheet. */}
+        <main className="relative isolate min-w-0 flex-1">
+          <MapView places={places} selectedId={selectedId} onSelect={openPlace} />
+          {/* Overlays sit above Leaflet's panes (z-index up to 1000). */}
+          <div className="pointer-events-none absolute inset-x-0 top-3 z-[1000] flex justify-center px-3">
+            {loading && <StatusBanner kind="loading" message="Loading places…" />}
+            {error && !errorDismissed && (
+              <StatusBanner
+                kind="error"
+                message="Couldn't load places."
+                onRetry={retry}
+                onDismiss={() => setErrorDismissed(true)}
+              />
+            )}
+          </div>
+          <div className="pointer-events-none absolute right-3 top-3 z-[1000] w-36">
+            <MapLegend defaultOpen={isDesktop} />
+          </div>
         </main>
         {!isDesktop && (
           <BottomSheet
