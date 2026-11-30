@@ -12,6 +12,24 @@ A web app for discovering third spaces in Manila: cafes, libraries, parks, and c
 
 **Stack:** React + Vite, Supabase
 
+## Getting started
+
+Requires Node 22.12+ (`nvm use` reads `.nvmrc`).
+
+```sh
+npm install
+cp .env.example .env.local   # then fill in the Supabase URL and publishable key
+npm run dev                  # http://localhost:5173
+```
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Local dev server with hot reload |
+| `npm run lint` | Lint with oxlint |
+| `npm run test` | Run unit tests (Vitest) |
+| `npm run build` | Type check and production build to `dist/` |
+| `npm run preview` | Serve the production build locally |
+
 ## Workflow (GitHub Flow)
 
 `main` is always working and deployable. Nobody pushes to it directly.
