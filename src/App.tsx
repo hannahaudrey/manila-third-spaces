@@ -1,8 +1,9 @@
 import { useCallback, useMemo, useReducer, useState } from 'react'
-import { BottomSheet } from './components/BottomSheet'
+import { BottomSheet, type SheetSnap } from './components/BottomSheet'
 import { MapLegend } from './components/MapLegend'
 import { MapView } from './components/MapView'
 import { PanelContent } from './components/PanelContent'
+import { PlacePanel } from './components/PlacePanel'
 import { PlaceList } from './components/PlaceList'
 import { Sidebar } from './components/Sidebar'
 import { StatusBanner } from './components/StatusBanner'
@@ -10,6 +11,7 @@ import { TopBar } from './components/TopBar'
 import { useEscapeKey } from './hooks/useEscapeKey'
 import { useMediaQuery } from './hooks/useMediaQuery'
 import { usePlaces } from './hooks/usePlaces'
+import { useReviews } from './hooks/useReviews'
 import { INITIAL_PANEL, panelReducer, panelTitle } from './lib/panel'
 import { sortPlaces } from './lib/sort'
 
@@ -20,18 +22,22 @@ const PANEL_LABEL = 'Places panel'
 function App() {
   const isDesktop = useMediaQuery(DESKTOP_QUERY)
   const [panel, dispatch] = useReducer(panelReducer, INITIAL_PANEL)
-  const [sheetExpanded, setSheetExpanded] = useState(false)
+  const [sheetSnap, setSheetSnap] = useState<SheetSnap>('collapsed')
   const { places, loading, error, reload } = usePlaces()
   const [errorDismissed, setErrorDismissed] = useState(false)
   const selectedId = panel.kind === 'place' ? panel.placeId : null
+  const selectedPlace = selectedId ? places.find((p) => p.id === selectedId) : undefined
+  const reviews = useReviews(selectedPlace ? selectedPlace.id : null)
 
-  // Opening a place or the add form expands the phone sheet so it is visible.
+  // On phones, opening a place shows the sheet at half height so the selected
+  // pin stays visible above it; the add form opens at full height.
   // The list highlights the last opened place, so "Back to list" keeps your spot (PRD M3).
   const [prevPanel, setPrevPanel] = useState(panel)
   const [lastPlaceId, setLastPlaceId] = useState<string | null>(null)
   if (panel !== prevPanel) {
     setPrevPanel(panel)
-    if (panel.kind !== 'list') setSheetExpanded(true)
+    if (panel.kind === 'place') setSheetSnap('half')
+    if (panel.kind === 'add') setSheetSnap('full')
     if (panel.kind === 'place') setLastPlaceId(panel.placeId)
   }
 
@@ -46,12 +52,24 @@ function App() {
   // Rendered in exactly one container. The state lives here, so it survives
   // switching between the sidebar and the bottom sheet on resize.
   const sortedPlaces = useMemo(() => sortPlaces(places), [places])
-  const content =
-    panel.kind === 'list' ? (
-      <PlaceList places={sortedPlaces} selectedId={lastPlaceId} onSelect={openPlace} loading={loading} />
-    ) : (
-      <PanelContent state={panel} onBack={showList} />
+  let content
+  if (panel.kind === 'place' && selectedPlace) {
+    content = (
+      <PlacePanel
+        place={selectedPlace}
+        reviews={reviews.reviews}
+        loading={reviews.loading}
+        error={reviews.error}
+        onRetry={reviews.retry}
+        onClose={showList}
+      />
     )
+  } else if (panel.kind === 'add') {
+    content = <PanelContent state={panel} onBack={showList} />
+  } else {
+    // The list, also used if a selected place isn't loaded (yet).
+    content = <PlaceList places={sortedPlaces} selectedId={lastPlaceId} onSelect={openPlace} loading={loading} />
+  }
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-stone-50 text-stone-900">
@@ -60,7 +78,12 @@ function App() {
         {isDesktop && <Sidebar label={PANEL_LABEL}>{content}</Sidebar>}
         {/* isolate: keeps Leaflet's internal z-indexes from covering the bottom sheet. */}
         <main className="relative isolate min-w-0 flex-1">
-          <MapView places={places} selectedId={selectedId} onSelect={openPlace} />
+          <MapView
+            places={places}
+            selectedId={selectedId}
+            onSelect={openPlace}
+            bottomInset={!isDesktop && sheetSnap === 'half' ? Math.round(window.innerHeight * 0.5) : 0}
+          />
           {/* Overlays sit above Leaflet's panes (z-index up to 1000). */}
           <div className="pointer-events-none absolute inset-x-0 top-3 z-[1000] flex justify-center px-3">
             {loading && <StatusBanner kind="loading" message="Loading places…" />}
@@ -85,8 +108,8 @@ function App() {
                 ? `${places.length} ${places.length === 1 ? 'place' : 'places'}`
                 : panelTitle(panel)
             }
-            expanded={sheetExpanded}
-            onExpandedChange={setSheetExpanded}
+            snap={sheetSnap}
+            onSnapChange={setSheetSnap}
           >
             {content}
           </BottomSheet>
