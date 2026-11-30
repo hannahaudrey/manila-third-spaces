@@ -12,6 +12,10 @@ A web app for discovering third spaces in Manila: cafes, libraries, parks, and c
 
 **Stack:** React + Vite, Supabase
 
+## Docs
+
+Product and technical reference docs live in [`docs/`](docs/README.md). Start with the [V1 PRD](docs/product/prd-v1.md).
+
 ## Getting started
 
 Requires Node 22.12+ (`nvm use` reads `.nvmrc`).
