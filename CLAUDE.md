@@ -33,7 +33,26 @@ Read the relevant doc before starting work. These files win over memory or assum
 5. Check the change on the Railway PR preview before merging.
 6. Merge with **squash and merge** (`gh pr merge N --squash`).
 
-**Merging:** when implementing tickets, Claude may squash-merge its own PRs once lint, tests, and build pass (CI once #3 is in, local runs before that), so the next wave can branch from `main`. The owner reviews merged work on GitHub afterward. PRs that change RLS, delete data, or touch accounts and billing wait for the owner.
+### Merge policy
+
+The owner has authorized Claude to merge its own PRs after testing, so work keeps moving and each wave can branch from an up-to-date `main`. The owner reviews merged work on GitHub afterward.
+
+Before merging, all of these must be true:
+
+1. `npm run lint`, `npm run test`, and `npm run build` pass locally.
+2. CI passes on the PR (once #3 is merged). Never merge with a failing or pending check.
+3. The ticket's acceptance criteria were checked, and the PR description says how. For database changes, that means running the RLS and constraint tests against Supabase with the publishable key.
+4. For UI changes, the app was run and the change checked at phone (375 px) and desktop (1280 px) widths, on the Railway PR preview once #5 is done.
+5. Any test data added to the production database during testing is removed.
+
+Then merge with `gh pr merge N --squash --delete-branch`, and pull `main` before starting the next ticket.
+
+These PRs wait for the owner even if every check passes:
+
+- RLS policy changes after the initial schema (#4)
+- Anything that deletes or rewrites existing data
+- Anything touching accounts, billing, secrets, or branch protection
+- PRs where a test was skipped or an acceptance criterion couldn't be checked; say what's missing in the PR
 
 Never force-push, rewrite published history, or change branch protection without asking.
 
