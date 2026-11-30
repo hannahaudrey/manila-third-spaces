@@ -1,9 +1,10 @@
 import { useCallback, useMemo, useReducer, useState } from 'react'
+import { createPlace } from './api/places'
 import { createReview } from './api/reviews'
+import { AddPlaceForm } from './components/AddPlaceForm'
 import { BottomSheet, type SheetSnap } from './components/BottomSheet'
 import { MapLegend } from './components/MapLegend'
 import { MapView } from './components/MapView'
-import { PanelContent } from './components/PanelContent'
 import { PlacePanel } from './components/PlacePanel'
 import { ReviewForm } from './components/ReviewForm'
 import { PlaceList } from './components/PlaceList'
@@ -15,6 +16,7 @@ import { useMediaQuery } from './hooks/useMediaQuery'
 import { usePlaces } from './hooks/usePlaces'
 import { useReviews } from './hooks/useReviews'
 import { INITIAL_PANEL, panelReducer, panelTitle } from './lib/panel'
+import type { ValidPlace } from './lib/placeValidation'
 import { applyNewRating } from './lib/ratings'
 import type { ReviewValue } from './lib/reviewValidation'
 import { sortPlaces } from './lib/sort'
@@ -60,6 +62,24 @@ function App() {
     },
     [selectedPlace, addReview, upsertPlace],
   )
+  // Clicking empty map starts adding a place there; clicking again moves the
+  // temporary pin and keeps what was typed (PRD A1).
+  const startAdd = useCallback((lat: number, lng: number) => dispatch({ type: 'startAdd', lat, lng }), [])
+  const draftLat = panel.kind === 'add' ? panel.lat : null
+  const draftLng = panel.kind === 'add' ? panel.lng : null
+  const draftLocation = useMemo(
+    () => (draftLat != null && draftLng != null ? { lat: draftLat, lng: draftLng } : null),
+    [draftLat, draftLng],
+  )
+  const submitPlace = useCallback(
+    async (value: ValidPlace) => {
+      if (!draftLocation) return
+      const place = await createPlace({ ...value, ...draftLocation })
+      upsertPlace(place)
+      openPlace(place.id) // the temporary pin becomes the real one, selected (PRD A4)
+    },
+    [draftLocation, upsertPlace, openPlace],
+  )
   const retry = useCallback(() => {
     setErrorDismissed(false)
     reload()
@@ -84,7 +104,8 @@ function App() {
       </PlacePanel>
     )
   } else if (panel.kind === 'add') {
-    content = <PanelContent state={panel} onBack={showList} />
+    // Cancel, Escape, or Back returns to the list, which clears the temporary pin (PRD A5).
+    content = <AddPlaceForm lat={panel.lat} lng={panel.lng} onSubmit={submitPlace} onCancel={showList} />
   } else {
     // The list, also used if a selected place isn't loaded (yet).
     content = <PlaceList places={sortedPlaces} selectedId={lastPlaceId} onSelect={openPlace} loading={loading} />
@@ -101,6 +122,8 @@ function App() {
             places={places}
             selectedId={selectedId}
             onSelect={openPlace}
+            onMapClick={startAdd}
+            draftLocation={draftLocation}
             bottomInset={!isDesktop && sheetSnap === 'half' ? Math.round(window.innerHeight * 0.5) : 0}
           />
           {/* Overlays sit above Leaflet's panes (z-index up to 1000). */}
