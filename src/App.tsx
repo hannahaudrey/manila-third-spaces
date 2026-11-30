@@ -2,19 +2,24 @@ import { useCallback, useMemo, useReducer, useState } from 'react'
 import { createPlace } from './api/places'
 import { createReview } from './api/reviews'
 import { AddPlaceForm } from './components/AddPlaceForm'
+import { CategoryFilter } from './components/CategoryFilter'
 import { BottomSheet, type SheetSnap } from './components/BottomSheet'
 import { MapLegend } from './components/MapLegend'
 import { MapView } from './components/MapView'
 import { PlacePanel } from './components/PlacePanel'
 import { ReviewForm } from './components/ReviewForm'
+import { SearchBox } from './components/SearchBox'
 import { PlaceList } from './components/PlaceList'
 import { Sidebar } from './components/Sidebar'
 import { StatusBanner } from './components/StatusBanner'
 import { TopBar } from './components/TopBar'
+import { useDebouncedValue } from './hooks/useDebouncedValue'
 import { useEscapeKey } from './hooks/useEscapeKey'
 import { useMediaQuery } from './hooks/useMediaQuery'
 import { usePlaces } from './hooks/usePlaces'
 import { useReviews } from './hooks/useReviews'
+import { CATEGORIES, type Category } from './lib/categories'
+import { filterPlaces, searchPlaces } from './lib/filter'
 import { INITIAL_PANEL, panelReducer, panelTitle } from './lib/panel'
 import type { ValidPlace } from './lib/placeValidation'
 import { applyNewRating } from './lib/ratings'
@@ -31,6 +36,28 @@ function App() {
   const [sheetSnap, setSheetSnap] = useState<SheetSnap>('collapsed')
   const { places, loading, error, reload, upsertPlace } = usePlaces()
   const [errorDismissed, setErrorDismissed] = useState(false)
+
+  // Search and category filter run in memory on the loaded places (PRD D1, D2).
+  const [query, setQuery] = useState('')
+  const [categories, setCategories] = useState<ReadonlySet<Category>>(() => new Set(CATEGORIES))
+  const debouncedQuery = useDebouncedValue(query, 150)
+  const visiblePlaces = useMemo(
+    () => filterPlaces(places, { query: debouncedQuery, categories }),
+    [places, debouncedQuery, categories],
+  )
+  // The dropdown uses the live query (cheap), so it never flashes "No places match".
+  const searchResults = useMemo(
+    () => searchPlaces(filterPlaces(places, { query: '', categories }), query),
+    [places, categories, query],
+  )
+  const toggleCategory = useCallback((category: Category) => {
+    setCategories((prev) => {
+      const next = new Set(prev)
+      if (next.has(category)) next.delete(category)
+      else next.add(category)
+      return next
+    })
+  }, [])
   const selectedId = panel.kind === 'place' ? panel.placeId : null
   const selectedPlace = selectedId ? places.find((p) => p.id === selectedId) : undefined
   const reviews = useReviews(selectedPlace ? selectedPlace.id : null)
@@ -87,7 +114,11 @@ function App() {
 
   // Rendered in exactly one container. The state lives here, so it survives
   // switching between the sidebar and the bottom sheet on resize.
-  const sortedPlaces = useMemo(() => sortPlaces(places), [places])
+  const sortedPlaces = useMemo(() => sortPlaces(visiblePlaces), [visiblePlaces])
+  const emptyMessage =
+    places.length === 0
+      ? `No places yet. ${isDesktop ? 'Click' : 'Tap'} the map to add one.`
+      : 'No places match'
   let content
   if (panel.kind === 'place' && selectedPlace) {
     content = (
@@ -108,18 +139,36 @@ function App() {
     content = <AddPlaceForm lat={panel.lat} lng={panel.lng} onSubmit={submitPlace} onCancel={showList} />
   } else {
     // The list, also used if a selected place isn't loaded (yet).
-    content = <PlaceList places={sortedPlaces} selectedId={lastPlaceId} onSelect={openPlace} loading={loading} />
+    content = (
+      <PlaceList
+        places={sortedPlaces}
+        selectedId={lastPlaceId}
+        onSelect={openPlace}
+        loading={loading}
+        emptyMessage={emptyMessage}
+      />
+    )
   }
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-stone-50 text-stone-900">
-      <TopBar />
+      <TopBar
+        search={
+          <SearchBox
+            query={query}
+            onQueryChange={setQuery}
+            results={searchResults}
+            onPick={(place) => openPlace(place.id)}
+          />
+        }
+        filter={<CategoryFilter enabled={categories} onToggle={toggleCategory} />}
+      />
       <div className="relative flex min-h-0 flex-1 overflow-hidden">
         {isDesktop && <Sidebar label={PANEL_LABEL}>{content}</Sidebar>}
         {/* isolate: keeps Leaflet's internal z-indexes from covering the bottom sheet. */}
         <main className="relative isolate min-w-0 flex-1">
           <MapView
-            places={places}
+            places={visiblePlaces}
             selectedId={selectedId}
             onSelect={openPlace}
             onMapClick={startAdd}
@@ -147,7 +196,7 @@ function App() {
             label={PANEL_LABEL}
             summary={
               panel.kind === 'list' && !loading
-                ? `${places.length} ${places.length === 1 ? 'place' : 'places'}`
+                ? `${visiblePlaces.length} ${visiblePlaces.length === 1 ? 'place' : 'places'}`
                 : panelTitle(panel)
             }
             snap={sheetSnap}

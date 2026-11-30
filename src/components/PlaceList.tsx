@@ -9,6 +9,8 @@ type PlaceListProps = {
   // Keep this stable (useCallback) so memoized rows don't re-render.
   onSelect: (placeId: string) => void
   loading?: boolean
+  /** Shown when `places` is empty, e.g. "No places match" or "No places yet". */
+  emptyMessage?: string
 }
 
 const SKELETON_ROWS = 6
@@ -17,8 +19,8 @@ const SKELETON_ROWS = 6
 // when data arrives. 64 px is well above the 44 px touch target minimum.
 const ROW_HEIGHT = 'h-16'
 
-function countLabel(count: number): string {
-  if (count === 0) return 'No places match'
+function countLabel(count: number, emptyMessage: string): string {
+  if (count === 0) return emptyMessage
   return count === 1 ? '1 place' : `${count} places`
 }
 
@@ -78,7 +80,13 @@ const PlaceRow = memo(function PlaceRow({ place, selected, onSelect, registerRef
   )
 })
 
-export function PlaceList({ places, selectedId, onSelect, loading = false }: PlaceListProps) {
+export function PlaceList({
+  places,
+  selectedId,
+  onSelect,
+  loading = false,
+  emptyMessage = 'No places match',
+}: PlaceListProps) {
   const rowRefs = useRef(new Map<string, HTMLButtonElement>())
 
   const registerRef = useCallback((placeId: string, el: HTMLButtonElement | null) => {
@@ -111,7 +119,7 @@ export function PlaceList({ places, selectedId, onSelect, loading = false }: Pla
   return (
     <div>
       <p aria-live="polite" className="px-4 py-3 text-sm font-medium text-stone-700">
-        {countLabel(places.length)}
+        {countLabel(places.length, emptyMessage)}
       </p>
       {places.length > 0 && (
         <ul className="divide-y divide-stone-100">
