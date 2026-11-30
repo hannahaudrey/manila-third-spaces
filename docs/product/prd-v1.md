@@ -136,7 +136,7 @@ All V1 product questions are decided. No open questions remain.
 | Discovery | Average rating, category filter, name search, and list view are all in V1 |
 | Duplicates | No duplicate warning in V1. Duplicates are cleaned up by hand in Supabase. |
 | Spam | No rate limit in V1. Revisit before the app is shared publicly. |
-| Hosting | Vercel or Netlify, free tier. Pick one when we first deploy. |
+| Hosting | Railway (Singapore), connected to GitHub. Supabase also in Singapore. See the [tech spec](../technical/tech-spec-v1.md). |
 | Map bounds | No limit. Places can be added anywhere on the map. |
 
 ## Later

@@ -7,6 +7,7 @@ Reference docs for Manila Third Spaces. Start here.
 | Doc | What it covers |
 | --- | --- |
 | [product/prd-v1.md](product/prd-v1.md) | V1 product requirements: scope, functional requirements, data model |
+| [technical/tech-spec-v1.md](technical/tech-spec-v1.md) | V1 technical spec: architecture, schema, performance, responsive layout, Railway deployment |
 
 ## Layout
 
