@@ -1,8 +1,9 @@
-import { useCallback, useReducer, useState } from 'react'
+import { useCallback, useMemo, useReducer, useState } from 'react'
 import { BottomSheet } from './components/BottomSheet'
 import { MapLegend } from './components/MapLegend'
 import { MapView } from './components/MapView'
 import { PanelContent } from './components/PanelContent'
+import { PlaceList } from './components/PlaceList'
 import { Sidebar } from './components/Sidebar'
 import { StatusBanner } from './components/StatusBanner'
 import { TopBar } from './components/TopBar'
@@ -10,6 +11,7 @@ import { useEscapeKey } from './hooks/useEscapeKey'
 import { useMediaQuery } from './hooks/useMediaQuery'
 import { usePlaces } from './hooks/usePlaces'
 import { INITIAL_PANEL, panelReducer, panelTitle } from './lib/panel'
+import { sortPlaces } from './lib/sort'
 
 // Tailwind's `md` breakpoint.
 const DESKTOP_QUERY = '(min-width: 768px)'
@@ -24,10 +26,13 @@ function App() {
   const selectedId = panel.kind === 'place' ? panel.placeId : null
 
   // Opening a place or the add form expands the phone sheet so it is visible.
+  // The list highlights the last opened place, so "Back to list" keeps your spot (PRD M3).
   const [prevPanel, setPrevPanel] = useState(panel)
+  const [lastPlaceId, setLastPlaceId] = useState<string | null>(null)
   if (panel !== prevPanel) {
     setPrevPanel(panel)
     if (panel.kind !== 'list') setSheetExpanded(true)
+    if (panel.kind === 'place') setLastPlaceId(panel.placeId)
   }
 
   const showList = useCallback(() => dispatch({ type: 'showList' }), [])
@@ -40,7 +45,13 @@ function App() {
 
   // Rendered in exactly one container. The state lives here, so it survives
   // switching between the sidebar and the bottom sheet on resize.
-  const content = <PanelContent state={panel} onBack={showList} />
+  const sortedPlaces = useMemo(() => sortPlaces(places), [places])
+  const content =
+    panel.kind === 'list' ? (
+      <PlaceList places={sortedPlaces} selectedId={lastPlaceId} onSelect={openPlace} loading={loading} />
+    ) : (
+      <PanelContent state={panel} onBack={showList} />
+    )
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-stone-50 text-stone-900">
@@ -69,7 +80,11 @@ function App() {
         {!isDesktop && (
           <BottomSheet
             label={PANEL_LABEL}
-            summary={panelTitle(panel)}
+            summary={
+              panel.kind === 'list' && !loading
+                ? `${places.length} ${places.length === 1 ? 'place' : 'places'}`
+                : panelTitle(panel)
+            }
             expanded={sheetExpanded}
             onExpandedChange={setSheetExpanded}
           >
