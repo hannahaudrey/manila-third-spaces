@@ -1,5 +1,7 @@
 # Manila Third Spaces
 
+**Live:** https://tambayan.up.railway.app
+
 A web app for discovering third spaces in Manila: cafes, libraries, parks, and co-working spots where people can hang out, work, or study.
 
 ## V1 scope
@@ -33,6 +35,14 @@ npm run dev                  # http://localhost:5173
 | `npm run test` | Run unit tests (Vitest) |
 | `npm run build` | Type check and production build to `dist/` |
 | `npm run preview` | Serve the production build locally |
+
+## Deployment
+
+Hosted on [Railway](https://railway.com) (project `manila-third-spaces`, service `web`, Southeast Asia / Singapore region). Every merge to `main` deploys automatically. Railpack builds with `npm run build`, and Caddy serves `dist/` using the root `Caddyfile`.
+
+The two `VITE_SUPABASE_*` variables are set on the Railway service and baked in at build time. Changing them redeploys.
+
+PR preview environments, once turned on, use the **production** Supabase database, so data added while testing a preview is real.
 
 ## Workflow (GitHub Flow)
 
