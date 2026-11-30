@@ -40,7 +40,7 @@ V1 is a static React app served by Railway. The browser talks directly to Supaba
 | Styling | Tailwind CSS v4 | Via `@tailwindcss/vite`; mobile-first classes |
 | Map | Leaflet 1.9 + react-leaflet | OSM tiles, canvas-rendered pins |
 | Data | `@supabase/supabase-js` v2 | Direct from browser |
-| Lint | ESLint (Vite's React + TS config) | Runs in CI |
+| Lint | oxlint (Vite's default React + TS linter) | Runs in CI |
 | Tests | Vitest | Pure logic only (filter, search, sort, validation) |
 | Runtime | Node 22 LTS | Build time only; pinned in `package.json` `engines` and `.nvmrc` |
 | Hosting | Railway, Singapore | Railpack auto-detects Vite and serves `dist/` with Caddy |
@@ -285,7 +285,7 @@ Once CI is stable, it becomes a required status check on `main`, alongside the e
 
 Each step is one branch and one PR.
 
-1. `feature/scaffold`: Vite + React + TS + Tailwind, ESLint, Vitest, `.env.example`, `.nvmrc`, `Caddyfile`, CI workflow.
+1. `feature/scaffold`: Vite + React + TS + Tailwind, oxlint, Vitest, `.env.example`, `.nvmrc`, `Caddyfile`, CI workflow.
 2. `feature/database`: create the Supabase project, add the migration (tables, view, RLS), generate types.
 3. `chore/railway-deploy`: connect Railway, set variables and region, turn on PR environments, confirm the first deploy.
 4. `feature/map`: map centered on Manila, pins from `places_with_stats`, category colors.

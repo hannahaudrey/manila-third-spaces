@@ -17,3 +17,10 @@ npm-debug.log*
 .DS_Store
 .vscode/
 .idea/
+
+# Vite
+dist-ssr/
+*.local
+
+# TypeScript build info
+*.tsbuildinfo

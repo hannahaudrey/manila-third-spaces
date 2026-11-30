@@ -88,7 +88,7 @@ All implementation work is tracked in GitHub Issues. No code changes without a t
 
 - Static React SPA on **Railway** (Singapore), served by Caddy using the root `Caddyfile`. There is no backend of our own.
 - The browser calls **Supabase** (Singapore) directly using the publishable key. Map tiles come from **OpenStreetMap**.
-- Stack: TypeScript (strict), React 19, Vite, Tailwind CSS v4, Leaflet + react-leaflet, `@supabase/supabase-js`, Vitest, ESLint. Node 22.
+- Stack: TypeScript (strict), React 19, Vite, Tailwind CSS v4, Leaflet + react-leaflet, `@supabase/supabase-js`, Vitest, oxlint. Node 22.
 - PR previews on Railway use the **production** database. Test data added there is real.
 
 ## Rules that always apply
@@ -124,7 +124,7 @@ These exist once ticket #2 (scaffold) is merged.
 ```sh
 npm install        # install dependencies
 npm run dev        # local dev server (needs .env.local; see .env.example)
-npm run lint       # ESLint
+npm run lint       # oxlint
 npm run test       # Vitest
 npm run build      # type check + production build
 ```
